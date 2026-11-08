@@ -510,7 +510,8 @@ function WebGLState( gl, extensions ) {
 
 	}
 
-	function drawBuffers( renderTarget, framebuffer ) {
+	// @DDD@ colorOnly: write attachment 0 only (G-buffer draws that leave depth alone).
+	function drawBuffers( renderTarget, framebuffer, colorOnly = false ) {
 
 		let drawBuffers = defaultDrawbuffers;
 
@@ -529,17 +530,25 @@ function WebGLState( gl, extensions ) {
 
 			const textures = renderTarget.textures;
 
-			if ( drawBuffers.length !== textures.length || drawBuffers[ 0 ] !== gl.COLOR_ATTACHMENT0 ) {
-
-				for ( let i = 0, il = textures.length; i < il; i ++ ) {
-
-					drawBuffers[ i ] = gl.COLOR_ATTACHMENT0 + i;
-
-				}
+			if ( drawBuffers.length !== textures.length ) {
 
 				drawBuffers.length = textures.length;
 
 				needsUpdate = true;
+
+			}
+
+			for ( let i = 0, il = textures.length; i < il; i ++ ) {
+
+				const buffer = ( colorOnly === true && i > 0 ) ? gl.NONE : gl.COLOR_ATTACHMENT0 + i; // @DDD@
+
+				if ( drawBuffers[ i ] !== buffer ) {
+
+					drawBuffers[ i ] = buffer;
+
+					needsUpdate = true;
+
+				}
 
 			}
 

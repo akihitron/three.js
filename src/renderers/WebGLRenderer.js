@@ -327,6 +327,7 @@ class WebGLRenderer {
 		let _currentActiveCubeFace = 0;
 		let _currentActiveMipmapLevel = 0;
 		let _currentRenderTarget = null;
+		let _currentFramebuffer = null; // @DDD@ bound draw framebuffer, for G-buffer draw buffer switches
 		let _currentMaterialId = - 1;
 
 		let _currentCamera = null;
@@ -1220,6 +1221,16 @@ class WebGLRenderer {
 
 			state.setMaterial( material, frontFaceCW );
 
+			// @DDD@ >>>>>>>>>>>>>>>>>>>>>>
+			// A surface that leaves the depth alone must leave the G-buffer's
+			// normal and velocity alone too: post passes pair them with depth.
+			if ( _currentRenderTarget !== null && programCache.getGBufferMode( material ) > 0 ) {
+
+				state.drawBuffers( _currentRenderTarget, _currentFramebuffer, material.depthWrite === false );
+
+			}
+			// @DDD@ <<<<<<<<<<<<<<<<<<<<<<
+
 			//
 
 			let index = geometry.index;
@@ -1826,6 +1837,8 @@ class WebGLRenderer {
 			//
 
 			if ( _currentRenderTarget !== null && _currentActiveMipmapLevel === 0 ) {
+
+				state.drawBuffers( _currentRenderTarget, _currentFramebuffer ); // @DDD@ undo a color-only G-buffer draw
 
 				// resolve multisample renderbuffers to a single-sample texture if necessary
 
@@ -3164,6 +3177,7 @@ class WebGLRenderer {
 			}
 
 			const framebufferBound = state.bindFramebuffer( _gl.FRAMEBUFFER, framebuffer );
+			_currentFramebuffer = framebuffer; // @DDD@
 
 			if ( framebufferBound ) {
 
