@@ -524,13 +524,29 @@ class LightProbeGridWebGL extends Light {
 	 */
 	_ensureTextures() {
 
-		if (this._renderTarget) this._renderTarget.dispose(); // @DDD@ - dispose old target if it exists (e.g. on resize)
-
 		const res = this.resolution;
 		const nx = res.x, ny = res.y, nz = res.z;
 
 		// Atlas depth: 7 sub-volumes, each with ATLAS_PADDING slices at both ends
 		const atlasDepth = 7 * ( nz + 2 * ATLAS_PADDING );
+
+		// @DDD@ >>>>>>>>>>>>>>>>>>>>>>
+		// Upstream builds the atlas once and never again, so a resolution change
+		// kept the old layout. Rebuilding on every call instead wiped the probes
+		// earlier ranged bakes (start/count) had written: a bake spread over
+		// several frames kept only its last range. Rebuild only when the size
+		// changes, and drop the bounce snapshot of the old size with it.
+		const current = this._renderTarget;
+		if ( current !== null && current.width === nx && current.height === ny && current.depth === atlasDepth ) return;
+		if ( current !== null ) current.dispose();
+		if ( this._bounceTarget !== null ) {
+
+			this._bounceTarget.dispose();
+			this._bounceTarget = null;
+			this._bouncePass = - 1;
+
+		}
+		// @DDD@ <<<<<<<<<<<<<<<<<<<<<<
 
 		const rt = new WebGL3DRenderTarget( nx, ny, atlasDepth, {
 			format: RGBAFormat,
